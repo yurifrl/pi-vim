@@ -615,10 +615,18 @@ export function handleNormalMode(data: string, ctx: NormalModeContext): boolean 
     }
 
     // === Search command-line entry ===
+    // NOTE (yurifrl fork): "/" no longer enters search command-line.
+    // Instead it enters insert mode and inserts the literal "/" so the
+    // user can keep typing without an extra keystroke. Backward search
+    // via "?" is preserved.
     case "/":
-      beginSearch("forward", "normal");
-      state.mode = "command-line";
+      beginChangeRecording(state, "i", count);
+      markInsertEntry();
+      state.mode = "insert";
       resetOperatorState(state);
+      // Pass the literal "/" through to the base editor so it lands as
+      // an inserted character at the current cursor position.
+      ctx.superHandleInput("/");
       return true;
 
     case "?":

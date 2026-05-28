@@ -223,7 +223,27 @@ export class VimEditor extends CustomEditor {
   }
 
   render(width: number): string[] {
+    const isInsert = this.vimState.mode === "insert";
+
+    // Per-mode prompt-box colors:
+    //  - NORMAL (and other modes): use the theme's borderColor as-is.
+    //  - INSERT: temporarily swap borderColor with a bright magenta bold
+    //    function so super.render() colors the top/bottom borders for us.
+    //    After super.render() we ALSO wrap each content row in a magenta
+    //    background + bold bright white foreground so the whole prompt
+    //    area looks like a clearly differentiated coloured square.
+    const originalBorderColor = this.borderColor;
+    if (isInsert) {
+      // \x1b[1;95m = bold + bright magenta foreground
+      this.borderColor = (s: string) => `\x1b[1;95m${s}\x1b[0m`;
+    }
+
     const lines = super.render(width);
+
+    if (isInsert) {
+      this.borderColor = originalBorderColor;
+    }
+
     if (lines.length === 0) return lines;
 
     // Apply visual selection highlighting if in visual mode
@@ -255,6 +275,18 @@ export class VimEditor extends CustomEditor {
       if (visibleWidth(lines[last]!) >= label.length) {
         lines[last] =
           truncateToWidth(lines[last]!, width - label.length, "") + label;
+      }
+    }
+
+    // INSERT mode: paint the entire content area (everything between top
+    // and bottom border) bold bright white on magenta. Re-injects the SGR
+    // after any internal `\x1b[0m` reset (the editor uses one after the
+    // cursor character) so the fill persists across the whole row.
+    if (isInsert) {
+      const bottomIdx = findBottomBorderIdx(lines);
+      const fillSgr = "\x1b[1;97;45m"; // bold + bright white fg + magenta bg
+      for (let i = 1; i < bottomIdx; i++) {
+        lines[i] = wrapLineWithSgr(lines[i]!, fillSgr);
       }
     }
 
@@ -342,6 +374,60 @@ export class VimEditor extends CustomEditor {
       }
     }
   }
+}
+
+/**
+ * Find the index of the bottom border row in the rendered output.
+ *
+ * The base editor's render() emits:
+ *   [top border, ...content rows, bottom border, ...autocomplete rows]
+ *
+ * Borders are made of long runs of `─`. Autocomplete rows do not contain
+ * such runs. We scan from the end backward to find the last line that
+ * has 8+ consecutive `─` characters. That's the bottom border.
+ *
+ * Falls back to `lines.length - 1` if no border match is found, so callers
+ * never paint over autocomplete by accident — they just paint nothing.
+ */
+function findBottomBorderIdx(lines: string[]): number {
+  const borderRun = /─{8,}/;
+  for (let i = lines.length - 1; i >= 1; i--) {
+    if (borderRun.test(lines[i]!)) return i;
+  }
+  return lines.length - 1;
+}
+
+/**
+ * Wrap an already-rendered line with an SGR sequence so the entire visible
+ * content (including spaces and any pre-existing inverse-video cursor) is
+ * displayed with the wrapping attributes.
+ *
+ * The base editor's cursor rendering uses `\x1b[7m{char}\x1b[0m`. The full
+ * SGR reset would otherwise kill our wrapping fg/bg for the rest of the
+ * line — same hazard the visual highlighter handles. We re-emit `sgr`
+ * after every reset (`\x1b[0m` or `\x1b[m`) so the colour persists across
+ * the whole row, and end the line with a single reset.
+ */
+function wrapLineWithSgr(line: string, sgr: string): string {
+  let result = sgr;
+  let i = 0;
+  while (i < line.length) {
+    const seqLen = escapeSeqLength(line, i);
+    if (seqLen > 0) {
+      const seq = line.substring(i, i + seqLen);
+      result += seq;
+      if (seq === "\x1b[0m" || seq === "\x1b[m") {
+        // Reset just nuked our wrapping attrs — reapply.
+        result += sgr;
+      }
+      i += seqLen;
+      continue;
+    }
+    result += line[i];
+    i++;
+  }
+  result += "\x1b[0m";
+  return result;
 }
 
 /**
