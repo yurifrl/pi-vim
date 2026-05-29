@@ -259,39 +259,35 @@ export class VimEditor extends CustomEditor {
       }
     }
 
-    // INSERT mode: paint a true highlight BOX rather than a fill between
-    // two coloured lines. The base editor renders top/bottom borders as
-    // long runs of `─`, which when coloured looks like a thin underline.
-    // We replace those rows with solid bg-only rows (no `─` chars) so the
-    // prompt reads as a single magenta block, and we drop a contrasty
-    // INSERT chip into the bottom row.
+    // INSERT mode: change the BOUNDARIES of the prompt box (the top and
+    // bottom border rows) to clearly differentiate from normal mode —
+    // the content area itself is left at the theme's default colours.
     //
-    // Cursor is left untouched — the base editor's inverse-video block
-    // (`\x1b[7m{ch}\x1b[0m`) renders fine on top of the magenta fill, and
-    // wrapLineWithSgr re-injects our SGR after the internal reset so the
-    // rest of the row keeps its background.
+    //  - Double line `═` instead of light `─` so the boundary reads as a
+    //    real border, not as a thin underline.
+    //  - Bright magenta + bold so the colour pops.
+    //  - The mode label is rebuilt as a contrast chip on the bottom
+    //    boundary (bold black on bright-white bg) so it reads like a
+    //    highlight pill on top of the magenta border.
+    //
+    // Cursor and content rows are deliberately untouched.
     if (isInsert) {
       const bottomIdx = findBottomBorderIdx(lines);
-      const fillSgr = "\x1b[1;97;45m"; // bold + bright white fg + magenta bg
+      const borderSgr = "\x1b[1;95m"; // bold + bright magenta fg
       const chipSgr = "\x1b[1;30;107m"; // bold + black fg + bright white bg
-      const blankRow = fillSgr + " ".repeat(Math.max(0, width)) + "\x1b[0m";
+      const heavy = "\u2550".repeat(Math.max(0, width));
 
-      // Top "border" row — solid magenta block, no underline-like chars.
-      lines[0] = blankRow;
+      // Top boundary: solid double-line magenta border.
+      lines[0] = borderSgr + heavy + "\x1b[0m";
 
-      // Content rows — wrap with the same fill SGR.
-      for (let i = 1; i < bottomIdx; i++) {
-        lines[i] = wrapLineWithSgr(lines[i]!, fillSgr);
-      }
-
-      // Bottom "border" row — magenta fill on the left, INSERT chip on the
-      // right with its own white background so it pops out of the box.
-      // This intentionally overwrites the mode-label appended above for
-      // insert mode (the existing `lines[last] = ... + label` is discarded).
+      // Bottom boundary: double-line magenta border on the left, INSERT
+      // chip on the right. Overwrites the plain mode-label that was
+      // appended above for insert mode (the previous
+      // `lines[last] = ... + label` is intentionally discarded here).
       const chipText = " INSERT ";
       const fillCount = Math.max(0, width - chipText.length);
       lines[bottomIdx] =
-        fillSgr + " ".repeat(fillCount) + "\x1b[0m" +
+        borderSgr + "\u2550".repeat(fillCount) + "\x1b[0m" +
         chipSgr + chipText + "\x1b[0m";
     }
 
