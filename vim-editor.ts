@@ -265,25 +265,25 @@ export class VimEditor extends CustomEditor {
     //
     //  - Double line `═` instead of light `─` so the boundary reads as a
     //    real border, not as a thin underline.
-    //  - Bright magenta + bold so the colour pops.
+    //  - Bright red + bold so the colour pops.
     //  - The mode label is rebuilt as a contrast chip on the bottom
-    //    boundary (bold black on bright-white bg) so it reads like a
-    //    highlight pill on top of the magenta border.
+    //    boundary (bold bright-white on red bg) so it reads like a
+    //    highlight pill on top of the red border.
     //
     // Cursor and content rows are deliberately untouched.
     if (isInsert) {
       const bottomIdx = findBottomBorderIdx(lines);
-      const borderSgr = "\x1b[1;95m"; // bold + bright magenta fg
-      const chipSgr = "\x1b[1;30;107m"; // bold + black fg + bright white bg
+      const borderSgr = "\x1b[1;91m"; // bold + bright red fg
+      const chipSgr = "\x1b[1;97;41m"; // bold + bright white fg + red bg
       const heavy = "\u2550".repeat(Math.max(0, width));
 
-      // Top boundary: solid double-line magenta border.
+      // Top boundary: solid double-line red border.
       lines[0] = borderSgr + heavy + "\x1b[0m";
 
-      // Bottom boundary: double-line magenta border on the left, INSERT
-      // chip on the right. Overwrites the plain mode-label that was
-      // appended above for insert mode (the previous
-      // `lines[last] = ... + label` is intentionally discarded here).
+      // Bottom boundary: double-line red border on the left, INSERT chip
+      // on the right. Overwrites the plain mode-label that was appended
+      // above for insert mode (the previous `lines[last] = ... + label`
+      // is intentionally discarded here).
       const chipText = " INSERT ";
       const fillCount = Math.max(0, width - chipText.length);
       lines[bottomIdx] =
