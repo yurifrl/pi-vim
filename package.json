@@ -34,7 +34,7 @@
     ]
   },
   "peerDependencies": {
-    "@mariozechner/pi-coding-agent": "*",
+    "@mariozechner/pi-coding-agent": "^0.73.1",
     "@mariozechner/pi-tui": "*"
   },
   "optionalDependencies": {
