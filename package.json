@@ -1,12 +1,12 @@
 {
-  "name": "@burneikis/pi-vim",
+  "name": "@yurifrl/pi-vim",
   "version": "1.4.0",
   "description": "Vim motions extension for pi – normal, insert, visual, and replace modes with operators, motions, text objects, registers, search, and repeat",
   "license": "MIT",
   "author": "burneikis",
   "repository": {
     "type": "git",
-    "url": "https://github.com/burneikis/pi-vim.git"
+    "url": "https://github.com/yurifrl/pi-vim.git"
   },
   "keywords": [
     "pi-package"
@@ -18,6 +18,7 @@
     "operators.ts",
     "registers.ts",
     "repeat.ts",
+    "runtime.ts",
     "search.ts",
     "state.ts",
     "text-objects.ts",
@@ -33,9 +34,30 @@
       "./index.ts"
     ]
   },
+  "omp": {
+    "extensions": [
+      "./index.ts"
+    ]
+  },
   "peerDependencies": {
     "@mariozechner/pi-coding-agent": "^0.73.1",
-    "@mariozechner/pi-tui": "*"
+    "@mariozechner/pi-tui": "*",
+    "@oh-my-pi/pi-coding-agent": "*",
+    "@oh-my-pi/pi-tui": "*"
+  },
+  "peerDependenciesMeta": {
+    "@mariozechner/pi-coding-agent": {
+      "optional": true
+    },
+    "@mariozechner/pi-tui": {
+      "optional": true
+    },
+    "@oh-my-pi/pi-coding-agent": {
+      "optional": true
+    },
+    "@oh-my-pi/pi-tui": {
+      "optional": true
+    }
   },
   "optionalDependencies": {
     "@burneikis/pi-fzfp": "^2.1.0"

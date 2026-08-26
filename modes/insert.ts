@@ -5,7 +5,7 @@
  */
 
 import type { VimState } from "../state.js";
-import { matchesKey } from "@mariozechner/pi-tui";
+import { matchesKey } from "../runtime.js";
 import {
   isCurrentlyRecording,
   isRecordingInsertMode,

@@ -10,7 +10,7 @@
  * Search can also be used as a motion with operators (e.g., d/pattern).
  */
 
-import { matchesKey } from "@mariozechner/pi-tui";
+import { matchesKey } from "./runtime.js";
 import type { MotionFn, MotionResult, Position } from "./motions.js";
 
 export interface SearchState {
