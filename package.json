@@ -18,12 +18,12 @@
     "operators.ts",
     "registers.ts",
     "repeat.ts",
-    "runtime.ts",
     "search.ts",
     "state.ts",
     "text-objects.ts",
     "vim-editor.ts",
     "modes/",
+    "omp/",
     "README.md"
   ],
   "exports": {
@@ -36,7 +36,7 @@
   },
   "omp": {
     "extensions": [
-      "./index.ts"
+      "./omp/index.ts"
     ]
   },
   "peerDependencies": {

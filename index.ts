@@ -10,31 +10,25 @@
  * they are in place regardless of which extension's session_start fires first.
  */
 
-import type { AutocompleteProvider } from "./runtime.js";
+import type { ExtensionAPI } from "@mariozechner/pi-coding-agent";
+import type { AutocompleteProvider } from "@mariozechner/pi-tui";
 import { VimEditor } from "./vim-editor.js";
-
-interface ExtensionAPI {
-  events: { on(event: string, listener: (data: unknown) => void): void };
-  on(event: string, listener: (event: unknown, ctx: { ui: { setEditorComponent(factory: (tui: unknown, theme: unknown, keybindings: unknown) => VimEditor): void } }) => void): void;
-}
 
 export default function (pi: ExtensionAPI) {
   let wrapAutocomplete: ((provider: AutocompleteProvider) => AutocompleteProvider) | undefined;
 
   // Ack fzfp's editor check — registered at factory time so it's always ready.
-  pi.events.on("pi-fzfp:check-editor", (data) => {
-    if (typeof data === "function") data();
-  });
+  pi.events.on("pi-fzfp:check-editor", (ack: () => void) => { ack(); });
 
-  pi.events.on("pi-fzfp:provider", (data) => {
-    if (typeof data === "function") {
-      wrapAutocomplete = data as (provider: AutocompleteProvider) => AutocompleteProvider;
-    }
+  // Capture the provider whenever fzfp announces it (emitted from both fzfp's
+  // factory and its session_start to cover both load orderings).
+  pi.events.on("pi-fzfp:provider", (fn: (provider: AutocompleteProvider) => AutocompleteProvider) => {
+    wrapAutocomplete = fn;
   });
 
   pi.on("session_start", (_event, ctx) => {
     ctx.ui.setEditorComponent((tui, theme, keybindings) =>
-      new VimEditor(tui as never, theme as never, keybindings, undefined, wrapAutocomplete),
+      new VimEditor(tui, theme, keybindings, undefined, wrapAutocomplete)
     );
   });
 }

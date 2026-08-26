@@ -3,17 +3,13 @@
  * Routes input to mode-specific handlers and renders mode indicator.
  */
 
+import { CustomEditor } from "@mariozechner/pi-coding-agent";
 import {
-  CustomEditor,
   matchesKey,
-  runtime,
   truncateToWidth,
   visibleWidth,
-  type TUI,
-  type EditorOptions,
-  type EditorTheme,
-  type AutocompleteProvider,
-} from "./runtime.js";
+} from "@mariozechner/pi-tui";
+import type { TUI, EditorOptions, EditorTheme, AutocompleteProvider } from "@mariozechner/pi-tui";
 import { createInitialState, modeDisplayName, type VimState } from "./state.js";
 import { handleNormalMode, type NormalModeContext } from "./modes/normal.js";
 import { handleInsertMode, type InsertModeContext } from "./modes/insert.js";
@@ -35,7 +31,7 @@ export class VimEditor extends CustomEditor {
   constructor(
     tui: TUI,
     theme: EditorTheme,
-    keybindings: unknown,
+    keybindings: any,
     options?: EditorOptions,
     wrapAutocomplete?: (provider: AutocompleteProvider) => AutocompleteProvider,
   ) {
@@ -52,40 +48,41 @@ export class VimEditor extends CustomEditor {
     super.setAutocompleteProvider(this.wrapAutocomplete ? this.wrapAutocomplete(provider) : provider);
   }
 
+  /**
+   * Undo: snapshot current state to redo stack, then perform base editor undo.
+   * Works at the same level as the base editor's internal state.
+   */
   vimUndo(): void {
-    const editor = this as unknown as {
-      undoStack?: unknown[];
-      state?: object;
-      undo?: () => void;
-    };
-    if (!editor.undoStack || !editor.state) return;
+    const editor = this as any;
+    if (!editor.undoStack || editor.undoStack.length === 0) return;
 
-    this.redoStack.push(structuredClone(editor.state) as { lines: string[]; cursorLine: number; cursorCol: number });
-    if (editor.undo) {
-      editor.undo();
-    } else {
-      super.handleInput("\x1f");
-    }
+    // Save current internal state to redo stack before undoing
+    const state = editor.state;
+    this.redoStack.push(structuredClone(state));
+
+    // Perform base editor undo
+    editor.undo();
   }
 
+  /**
+   * Redo: restore state from redo stack, push current state to undo stack.
+   * Mirrors the base editor's undo mechanism in reverse.
+   */
   vimRedo(): void {
-    const snapshot = this.redoStack.pop();
-    if (!snapshot) return;
+    if (this.redoStack.length === 0) return;
+    const editor = this as any;
+    const snapshot = this.redoStack.pop()!;
 
-    const editor = this as unknown as {
-      undoStack?: unknown[];
-      state?: object;
-      lastAction?: unknown;
-      preferredVisualCol?: unknown;
-      onChange?: (text: string) => void;
-    };
-    if (!editor.undoStack || !editor.state) return;
-
+    // Push current state to undo stack
     editor.undoStack.push(structuredClone(editor.state));
+
+    // Restore the redo snapshot directly into internal state
     Object.assign(editor.state, snapshot);
     editor.lastAction = null;
     editor.preferredVisualCol = null;
-    editor.onChange?.(this.getText());
+    if (editor.onChange) {
+      editor.onChange(this.getText());
+    }
   }
 
   handleInput(data: string): void {
@@ -226,10 +223,6 @@ export class VimEditor extends CustomEditor {
   }
 
   render(width: number): string[] {
-    if (runtime === "omp") {
-      return [...super.render(width)];
-    }
-
     const isInsert = this.vimState.mode === "insert";
     const lines = super.render(width);
     if (lines.length === 0) return lines;

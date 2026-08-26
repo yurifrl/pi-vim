@@ -7,7 +7,7 @@
 import type { VimState } from "../state.js";
 import { resetOperatorState } from "../state.js";
 import { isDigit, ESCAPE_SEQS } from "../keys.js";
-import { matchesKey } from "../runtime.js";
+import { matchesKey } from "@mariozechner/pi-tui";
 import {
   wordForward,
   wordBackward,
